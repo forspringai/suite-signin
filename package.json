@@ -1,6 +1,6 @@
 {
   "name": "@forspring/suite-signin",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Forspring suite console sign-in: an OIDC client of the Forspring account, with sessions, single sign-out and back-channel logout, for Cloudflare Workers",
   "license": "MIT",
   "private": true,

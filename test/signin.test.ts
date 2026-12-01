@@ -140,6 +140,24 @@ describe("start", () => {
     expect(url.searchParams.get("response_type")).toBe("code");
   });
 
+  it("puts org_hint on the authorize URL, encoded, only when given", async () => {
+    const h = await harness();
+    const hinted = await h.signin.start(h.get("/sign-in"), { orgHint: "acme-co" });
+    if (!hinted.ok) throw new Error("refused");
+    expect(new URL(hinted.location).searchParams.get("org_hint")).toBe("acme-co");
+    // Encoded as a query value, whatever it holds: it cannot add a parameter.
+    const odd = await h.signin.start(h.get("/sign-in"), { orgHint: "a&scope=admin #x" });
+    if (!odd.ok) throw new Error("refused");
+    const oddUrl = new URL(odd.location);
+    expect(oddUrl.searchParams.get("org_hint")).toBe("a&scope=admin #x");
+    expect(oddUrl.searchParams.getAll("scope")).toHaveLength(1);
+    for (const options of [undefined, {}, { orgHint: null }, { orgHint: "" }]) {
+      const plain = await h.signin.start(h.get("/sign-in"), options);
+      if (!plain.ok) throw new Error("refused");
+      expect(new URL(plain.location).searchParams.has("org_hint")).toBe(false);
+    }
+  });
+
   it("binds the attempt to the browser with a __Host- login cookie whose hash is stored, for 10 minutes", async () => {
     const h = await harness();
     const started = await h.signin.start(h.get("/sign-in"));

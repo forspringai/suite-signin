@@ -265,7 +265,7 @@ export interface SuiteSignInConfig {
 }
 
 export interface SuiteSignIn {
-  start(request: Request, options?: { returnTo?: string | null }): Promise<StartResult>;
+  start(request: Request, options?: { returnTo?: string | null; orgHint?: string | null }): Promise<StartResult>;
   callback(request: Request): Promise<CallbackResult>;
   session(request: Request): Promise<SignedIn | null>;
   signOut(request: Request): Promise<SignOutResult>;
