@@ -318,6 +318,8 @@ export function suiteSignIn(config: SuiteSignInConfig): SuiteSignIn {
       url.searchParams.set("nonce", nonce);
       url.searchParams.set("code_challenge", await codeChallengeS256(verifier));
       url.searchParams.set("code_challenge_method", "S256");
+      // org_hint: the account preselects that org only if the person could pick it anyway, else ignores it.
+      if (options.orgHint) url.searchParams.set("org_hint", options.orgHint);
       log({ event: "start" });
       // One cookie per attempt, named from the state's hash, so parallel tabs keep their own.
       const cookie = setCookie(loginCookieName(await sha256(state)), binding, lifetimes.loginS);

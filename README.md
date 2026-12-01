@@ -60,7 +60,7 @@ The package returns data and `Set-Cookie` lines; the product builds its own resp
 
 | Call | Returns |
 |---|---|
-| `start(req, { returnTo? })` | `{ ok: true, location, setCookie }` or `{ ok: false, refused: "rate_limited" }` |
+| `start(req, { returnTo?, orgHint? })` | `{ ok: true, location, setCookie }` or `{ ok: false, refused: "rate_limited" }` |
 | `callback(req)` | `{ ok: true, person, returnTo, setCookie }` or `{ ok: false, refused, detail?, setCookie }` |
 | `session(req)` | `SignedIn \| null` (reads the store every call; renews idle at most once per `renewS`) |
 | `signOut(req)` | POST only. `{ ok: true, location, setCookie, ended }` (end-session URL) or `{ ok: false, refused }` |
@@ -95,6 +95,11 @@ Callback refusals: `rate_limited`, `account_error` (an `error=` from authorize),
 `returnTo` is a same-origin path with its query string, against the `redirectUri`'s origin.
 Anything else (`//host`, `/\host`, an absolute URL, control characters, a backslash) becomes `/`.
 `safeReturnTo(raw, origin)` is exported for a product's own links.
+
+`orgHint` is an org id the product would like preselected (the one the person was last working in).
+`start` sends it as `org_hint` on the authorize URL, URL-encoded, and leaves it out when it is absent
+or empty. The account only takes it if the person could pick that org anyway, and ignores it
+otherwise exactly as if it were not sent, so always read the org from the id_token, never from the hint.
 
 ## What it guarantees
 
