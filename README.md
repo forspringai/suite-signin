@@ -96,10 +96,12 @@ Callback refusals: `rate_limited`, `account_error` (an `error=` from authorize),
 Anything else (`//host`, `/\host`, an absolute URL, control characters, a backslash) becomes `/`.
 `safeReturnTo(raw, origin)` is exported for a product's own links.
 
-`orgHint` is an org id the product would like preselected (the one the person was last working in).
-`start` sends it as `org_hint` on the authorize URL, URL-encoded, and leaves it out when it is absent
-or empty. The account only takes it if the person could pick that org anyway, and ignores it
-otherwise exactly as if it were not sent, so always read the org from the id_token, never from the hint.
+`orgHint` is an org id the product would like preselected. Take it only from the product's own state:
+the org it last used (from its session or cookie), or the `/o/<org>/` the signed-in person is already
+on. Never pass a raw request parameter through. `start` sends it as `org_hint` on the authorize URL,
+URL-encoded, and leaves it out when absent or empty. The account only takes it if the person could pick
+that org anyway (and not with `prompt=none`), and otherwise ignores it exactly as if it were not sent.
+Always read the chosen org from the id_token and show it in the product; the hint proves nothing.
 
 ## What it guarantees
 
