@@ -97,6 +97,14 @@ describe("billingVerdict", () => {
     expect(verdict).toMatchObject({ verdict: "apply", state: "suspended", blocked: true });
   });
 
+  it.each([
+    ["product.paused", "suspended"],
+    ["customer.product_paused", undefined],
+    ["customer.product_paused", null],
+  ])("takes no billing state from the unknown type %s carrying %s", (type, billing_status) => {
+    expect(billingVerdict(event({ event: type, billing_status }), nothingStored, false)).toEqual({ verdict: "none" });
+  });
+
   it.each(["frozen", "removed", "toString", "", 7])("refuses that fallback for the status %j, which the account does not have", (status) => {
     const paused = { ...event({ event: "customer.product_paused" }), billing_status: status } as AccountEvent;
     expect(billingVerdict(paused, nothingStored, false)).toEqual({ verdict: "refused", reason: "unknown_status" });
