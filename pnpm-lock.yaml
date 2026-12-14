@@ -170,6 +170,9 @@ importers:
         specifier: 6.2.12
         version: 6.2.12
     devDependencies:
+      '@forspring/events':
+        specifier: github:forspringai/events-sdk#v0.4.0
+        version: https://codeload.github.com/forspringai/events-sdk/tar.gz/5b388cd60fd6666d56d292e7cbdf38f98164e196
       '@types/node':
         specifier: 24.19.1
         version: 24.19.1
@@ -190,6 +193,10 @@ packages:
 
   '@emnapi/wasi-threads@2.2.0':
     resolution: {integrity: sha512-JP7OYH38Q7+pyTAe14raZHLQIK7BDKbdwji+Xi3pcd/6QkJYQH3SX4wu6EplGrGJWRepoNzedfm0G3B9Z4e9Rw==}
+
+  '@forspring/events@https://codeload.github.com/forspringai/events-sdk/tar.gz/5b388cd60fd6666d56d292e7cbdf38f98164e196':
+    resolution: {gitHosted: true, integrity: sha512-vjU7QRGGOxL41tLleSgHJTY76Jmc6Vfnb/eRDNmALuTFluwrmEv/bu55gf3sCJ+I051dNTdsieLgXEnj6nRJJA==, tarball: https://codeload.github.com/forspringai/events-sdk/tar.gz/5b388cd60fd6666d56d292e7cbdf38f98164e196}
+    version: 0.4.0
 
   '@jridgewell/resolve-uri@3.1.3':
     resolution: {integrity: sha512-lhTtjtoEArWBjismtfS761S9Hlyn+nIZqOZVYoZ1Xn82PMNMVnk+jj/NhC4fAXGTs7ydONcJiR5vyQBTMDu27g==}
@@ -741,6 +748,8 @@ snapshots:
     dependencies:
       tslib: 2.9.1
     optional: true
+
+  '@forspring/events@https://codeload.github.com/forspringai/events-sdk/tar.gz/5b388cd60fd6666d56d292e7cbdf38f98164e196': {}
 
   '@jridgewell/resolve-uri@3.1.3': {}
 
