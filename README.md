@@ -212,7 +212,7 @@ so a resume that carries `trialing` or `past_due` stores `active`:
 | `customer.product_cancelled` | `cancelled` |
 | `customer.product_removed` | `removed` |
 
-Only a customer event whose type says nothing (one the account has added since) takes its state from
+Only a customer event of a type this version does not know takes its state from
 `billing_status`: `suspended` and `cancelled` as they are; `none`, `pending`, `trialing`, `active` and
 `past_due` as `active`. A value that is none of those seven is refused.
 

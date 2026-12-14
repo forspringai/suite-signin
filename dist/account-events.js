@@ -91,7 +91,7 @@ function parseUtc(text) {
 /**
  * What a verified event does to an org. `seen` is whether the product has already applied or ignored
  * this `event_id`. The type decides the state whatever `billing_status` says; the status counts only
- * for a customer event whose type says nothing.
+ * for a customer event type this version does not know.
  */
 export function billingVerdict(event, stored, seen) {
     if (seen)
@@ -99,7 +99,8 @@ export function billingVerdict(event, stored, seen) {
     let state = Object.hasOwn(STATE_OF_EVENT, event.event) ? STATE_OF_EVENT[event.event] : undefined;
     if (state === undefined) {
         const status = event.billing_status;
-        if (!event.event.startsWith("customer.") || status === undefined || status === null)
+        const known = ACCOUNT_EVENT_TYPES.includes(event.event);
+        if (known || !event.event.startsWith("customer.") || status === undefined || status === null)
             return { verdict: "none" };
         if (!BILLING_STATUSES.includes(status))
             return { verdict: "refused", reason: "unknown_status" };

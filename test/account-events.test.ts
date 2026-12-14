@@ -92,15 +92,7 @@ describe("billingVerdict", () => {
     expect(billingVerdict(event({ occurred_at: "2027-01-01T00:00:00.000Z" }), stored, true)).toEqual({ verdict: "duplicate" });
   });
 
-  it.each(["product.switched_off", "person.erased", "customer.updated"])("finds no billing state in %s", (type) => {
-    expect(billingVerdict(event({ event: type, billing_status: undefined }), stored, false)).toEqual({ verdict: "none" });
-  });
-
-  it("takes no billing state from a person's event that carries a status", () => {
-    expect(billingVerdict(event({ event: "product.switched_on", billing_status: "active" }), nothingStored, false)).toEqual({ verdict: "none" });
-  });
-
-  it("falls back to the event's status for a customer event whose type says nothing", () => {
+  it("falls back to the event's status for a customer event type it does not know", () => {
     const verdict = billingVerdict(event({ event: "customer.product_paused", billing_status: "suspended" }), nothingStored, false);
     expect(verdict).toMatchObject({ verdict: "apply", state: "suspended", blocked: true });
   });

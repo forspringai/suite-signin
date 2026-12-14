@@ -81,6 +81,6 @@ export type BillingVerdict =
 /**
  * What a verified event does to an org. `seen` is whether the product has already applied or ignored
  * this `event_id`. The type decides the state whatever `billing_status` says; the status counts only
- * for a customer event whose type says nothing.
+ * for a customer event type this version does not know.
  */
 export declare function billingVerdict(event: AccountEvent, stored: StoredBilling, seen: boolean): BillingVerdict;

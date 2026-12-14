@@ -79,9 +79,7 @@ describe("the state an event means comes from its type, whatever status it carri
 
   it("holds for every event type with every status of the account's and some that are not", () => {
     for (const [type, state] of Object.entries(TYPES)) {
-      // Events that name no state are covered for a missing status only: what a status on one of
-      // them means is the fallback rule's own examples.
-      for (const carried of state === null ? [undefined, null] : CARRIED) {
+      for (const carried of CARRIED) {
         const verdict = billingVerdict(event(type, 1, carried), { status: null, changedAt: null }, false);
         const expected = state === null ? { verdict: "none" } : { verdict: "apply", state, blocked: state !== "active", occurredAt: at(1) };
         expect(verdict, `${type} carrying ${String(carried)}`).toEqual(expected);

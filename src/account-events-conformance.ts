@@ -79,7 +79,7 @@ export function conformanceCases(options: { product: string; orgId: string }): C
       deliveries: [takes(billing("suspended", 1, "frozen"), "suspended")],
     },
     {
-      name: "a removed org comes back only by being added",
+      name: "a removed org comes back when it is added again",
       start: from("active"),
       deliveries: [takes(billing("removed", 1), "removed"), takes(billing("added", 2), "active")],
     },

@@ -147,7 +147,7 @@ function parseUtc(text: string): number | null {
 /**
  * What a verified event does to an org. `seen` is whether the product has already applied or ignored
  * this `event_id`. The type decides the state whatever `billing_status` says; the status counts only
- * for a customer event whose type says nothing.
+ * for a customer event type this version does not know.
  */
 export function billingVerdict(event: AccountEvent, stored: StoredBilling, seen: boolean): BillingVerdict {
   if (seen) return { verdict: "duplicate" };
@@ -155,7 +155,8 @@ export function billingVerdict(event: AccountEvent, stored: StoredBilling, seen:
   let state = Object.hasOwn(STATE_OF_EVENT, event.event) ? STATE_OF_EVENT[event.event as AccountEventType] : undefined;
   if (state === undefined) {
     const status: unknown = event.billing_status;
-    if (!event.event.startsWith("customer.") || status === undefined || status === null) return { verdict: "none" };
+    const known = (ACCOUNT_EVENT_TYPES as readonly string[]).includes(event.event);
+    if (known || !event.event.startsWith("customer.") || status === undefined || status === null) return { verdict: "none" };
     if (!(BILLING_STATUSES as readonly unknown[]).includes(status)) return { verdict: "refused", reason: "unknown_status" };
     state = STATE_OF_STATUS[status as BillingStatus];
   }
