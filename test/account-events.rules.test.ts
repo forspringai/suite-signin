@@ -121,22 +121,24 @@ function deliver(start: BillingState, deliveries: AccountEvent[]): BillingState 
 }
 
 describe("whatever order one org's events arrive in, it ends in the state of the newest", () => {
-  it("holds for every history of up to 5 events from every state, in every delivery order", () => {
+  // One case per starting state and first step: fewer, larger cases ran past the runner's time limit on a busy machine.
+  const firstSteps = STATES.flatMap((start) => histories(start, 1).map(([first]) => [start, first!] as const));
+
+  it.each(firstSteps)("holds for every history of up to 5 events from %s whose first leads to %s, in every delivery order", (start, first) => {
     let orders = 0;
-    for (const start of STATES) {
-      for (let length = 1; length <= 5; length += 1) {
-        for (const history of histories(start, length)) {
-          const events = history.map((state, i) => event(EVENT_FOR[state][i % EVENT_FOR[state].length]!, i + 1));
-          for (const order of permutations(events)) {
-            orders += 1;
-            // Each event twice over: the account delivers at least once.
-            const got = deliver(start, [...order, ...order]);
-            if (got !== history.at(-1)) expect.fail(`${start}, ${order.map((e) => `${e.event}@${e.occurred_at}`).join(", ")}: ended ${got}`);
-          }
+    for (let length = 1; length <= 5; length += 1) {
+      for (const rest of histories(first, length - 1)) {
+        const history = [first, ...rest];
+        const events = history.map((state, i) => event(EVENT_FOR[state][i % EVENT_FOR[state].length]!, i + 1));
+        for (const order of permutations(events)) {
+          orders += 1;
+          // Each event twice over: the account delivers at least once.
+          const got = deliver(start, [...order, ...order]);
+          if (got !== history.at(-1)) expect.fail(`${start}, ${order.map((e) => `${e.event}@${e.occurred_at}`).join(", ")}: ended ${got}`);
         }
       }
     }
-    expect(orders).toBeGreaterThan(100_000);
+    expect(orders).toBeGreaterThan(1_000);
   });
 });
 
