@@ -1,7 +1,8 @@
 # @forspring/suite-signin
 
 The Forspring suite's shared console sign-in: an OIDC client of the Forspring account, with
-sessions, single sign-out and OIDC Back-Channel Logout 1.0, for Cloudflare Workers. The contract is
+sessions, single sign-out and OIDC Back-Channel Logout 1.0, for Cloudflare Workers, and the suite's
+rules for the account's billing events (`./account-events`). The contract is
 README.md. The design came from lead-forspring's draft and lead-sitespring's review (coordinator
 `areas/forspring/suite-signin-draft.md`).
 
@@ -12,7 +13,9 @@ pnpm check        # typecheck, tests, build, dist/ in step with src/
 
 - Workers runtime: Web Crypto and fetch only, no Node APIs in `src/`. `tsconfig.build.json` builds
   with no Node types, so a Node global in `src/` fails the build. Tests may use Node (node:sqlite).
-- The only runtime dependency is `jose`. Keep it that way.
+- The only runtime dependency is `jose`. Keep it that way. `./account-events` alone also imports
+  `verify` from `@forspring/events`, an optional peer the product installs itself: never write a
+  second signature check here, and never import it from another entry.
 - Nothing product-specific in `src/`: client ids, paths, scopes, cookie names are config.
 - `dist/` is checked in: run `pnpm build` and commit it with every source change.
 - `migrations/0001_suite_signin.sql` must equal `migrationSql("signin_")` (a test checks it). After

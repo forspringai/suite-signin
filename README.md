@@ -4,14 +4,15 @@ Sign-in for a Forspring suite product's console: an OIDC client of the Forspring
 (`account.forspring.ai`), with server-side sessions, single sign-out and OIDC Back-Channel Logout
 1.0. The account is the only source of people, orgs and roles; this package keeps sign-in sessions
 and nothing else. It runs on Cloudflare Workers (Web Crypto, no Node APIs). Its only runtime
-dependency is `jose`.
+dependency is `jose`. It also holds the suite's rules for the account's billing events
+([Account events](#account-events)), which need the events SDK.
 
 ## Install
 
 By git tag, as the suite takes cli-kit; `dist/` is checked in, so installing runs no build:
 
 ```
-"@forspring/suite-signin": "github:forspringai/suite-signin#v0.1.0"
+"@forspring/suite-signin": "github:forspringai/suite-signin#v0.3.0"
 ```
 
 ## Configure
@@ -157,6 +158,81 @@ await dir.roleIn(sub, org);  // role, or null unless the product is on and the o
 It asks the account's `GET /api/products/access` with the client as Basic auth, over a fetch-like
 transport (a service binding's `fetch`) or HTTPS. `cacheS` defaults to 0: no call inherits an
 earlier call's answer. When the account cannot answer it throws `AccountUnavailableError`.
+
+## Account events
+
+What every suite product must read the same way in the account's signed events: the event types, the
+billing statuses, the state each event means, the changes allowed between states, the order of
+events and the signature. Storage and the database guard stay in the product.
+
+The signature check is `verify` from `@forspring/events`, an optional peer dependency: a product that
+imports this entry adds it itself. It cannot come along on its own, because pnpm 11 and later refuse
+a git dependency of a dependency.
+
+```
+"@forspring/events": "github:forspringai/events-sdk#v0.4.0"
+```
+
+```ts
+import { billingVerdict, verifyAccountEvent } from "@forspring/suite-signin/account-events";
+
+const raw = await req.text();                                   // before any parsing
+const v = await verifyAccountEvent(req.headers.get("x-forspring-signature") ?? "", raw,
+  [env.FORSPRING_ACCOUNT_EVENTS_SECRET], Date.now());           // add the previous secret during a rotation
+if (!v.ok) return new Response(null, { status: 401 });
+if (v.event.product !== "sitespring") return new Response(null, { status: 204 });
+
+const org = await readOrg(v.event.product_org_id);              // yours; some events name no org
+const verdict = billingVerdict(
+  v.event,
+  { status: org.billingStatus, changedAt: org.billingChangedAt },
+  await alreadyHandled(v.event.event_id),                       // yours
+);
+if (verdict.verdict === "refused") return new Response(null, { status: 422 });  // not recorded: sent again
+if (verdict.verdict === "apply") {
+  await writeOrg(org.id, verdict.state, verdict.blocked, verdict.occurredAt);   // yours
+}
+await recordHandled(v.event.event_id);                          // yours
+return new Response(null, { status: 204 });
+```
+
+Person events (`product.switched_off`, `product.switched_on`, `person.erased`, `person.updated`) and
+`customer.updated` get the verdict `none`; handle them as your product does today.
+`customer.product_added` may name an org your product does not have yet: make it before asking for
+the verdict.
+
+**States.** A product stores one of four: `active`, `suspended`, `cancelled`, `removed`. All but
+`active` are blocked. The event type decides the state, whatever `billing_status` the event carries,
+so a resume that carries `trialing` or `past_due` stores `active`:
+
+| Event type | State |
+|---|---|
+| `customer.product_added`, `customer.product_resumed` | `active` |
+| `customer.product_suspended` | `suspended` |
+| `customer.product_cancelled` | `cancelled` |
+| `customer.product_removed` | `removed` |
+
+Only a customer event whose type says nothing (one the account has added since) takes its state from
+`billing_status`: `suspended` and `cancelled` as they are; `none`, `pending`, `trialing`, `active` and
+`past_due` as `active`. A value that is none of those seven is refused.
+
+**Changes allowed** (`BILLING_TRANSITIONS`). A state may always repeat. `active` goes to any state;
+`suspended` to any state; `cancelled` to `active` or `removed`; `removed` only to `active`. A stored
+value the module does not know allows any change, so a bad row can never refuse a suspension.
+
+**Order.** `billingVerdict` answers `duplicate` for an event id already handled, `stale` for an event
+no newer than the stored `changedAt`, then checks the change. A `refused` event is answered non-2xx
+and not recorded: the account retries it for about 15 hours, by when the event it follows has
+usually arrived.
+
+**Guarding the column.** Rows written before the module may hold other statuses (`trialing`,
+`past_due`). `billingStateOf` gives the state each stands for; convert them before adding a database
+check for the four values.
+
+**Conformance.** `@forspring/suite-signin/account-events/conformance` exports `conformanceCases({
+product, orgId })`, deliveries with the answer and the stored status expected after each, and
+`SIGNATURE_VECTOR`, one delivery as the account's own signer writes it. Run the cases against your
+receiver in your tests, signing each body with `sign` from `@forspring/events`.
 
 ## Tests in a product
 
